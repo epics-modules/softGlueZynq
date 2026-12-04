@@ -88,21 +88,23 @@
 
 #define ERROR (-1)
 
-static long init_ai(), read_ai();
-static long init_ao(), write_ao();
-static long init_bi(), read_bi();
-static long init_bo(), write_bo();
-static long init_li(), read_li();
-static long init_lo(), write_lo();
-static long init_mbbi(), read_mbbi();
-static long init_mbbo(), write_mbbo();
-static long checkCard(), write_card(), read_card();
-static long get_bi_int_info();
+static long init_ai(struct dbCommon *), read_ai(struct dbCommon *);
+static long init_ao(struct dbCommon *), write_ao(struct dbCommon *);
+static long init_bi(struct dbCommon *), read_bi(struct dbCommon *);
+static long init_bo(struct dbCommon *), write_bo(struct dbCommon *);
+static long init_li(struct dbCommon *), read_li(struct dbCommon *);
+static long init_lo(struct dbCommon *), write_lo(struct dbCommon *);
+static long init_mbbi(struct dbCommon *), read_mbbi(struct dbCommon *);
+static long init_mbbo(struct dbCommon *), write_mbbo(struct dbCommon *);
+static long checkCard(short card);
+static long write_card(short card, unsigned short reg, unsigned long mask, unsigned long value);
+static long read_card(short card, unsigned short reg, unsigned long mask, unsigned long *value);
+static long get_bi_int_info(int cmd, struct dbCommon *, IOSCANPVT *);
 
-static long initWfRecord(struct waveformRecord*);
-static long readWf(struct waveformRecord*);
+static long initWfRecord(struct dbCommon *);
+static long readWf(struct dbCommon *);
 
-static long devA32ZedReport();
+static long devA32ZedReport(int);
 
 int  devA32ZedDebug = 0;
 epicsExportAddress(int, devA32ZedDebug);
@@ -140,12 +142,12 @@ typedef struct a32ZedDpvt { /* unique for each record */
 /* Define the dset for A32ZED */
 typedef struct {
 	long		number;
-	DEVSUPFUN	report;		/* used by dbior */
-	DEVSUPFUN	init;	
-	DEVSUPFUN	init_record;	/* called 1 time for each record */
-	DEVSUPFUN	get_ioint_info;	
-	DEVSUPFUN	read_write;
-        DEVSUPFUN       special_linconv;
+	long		(*report)(int);		/* used by dbior */
+	long		(*init)(int);	
+	long		(*init_record)(struct dbCommon *);	/* called 1 time for each record */
+	long		(*get_ioint_info)(int, struct dbCommon *, IOSCANPVT *);	
+	long		(*read_write)(struct dbCommon *);
+        long            (*special_linconv)(struct dbCommon *, int);
 } A32ZED_DSET;
 
 A32ZED_DSET devAiA32Zed =   {6, NULL, NULL, init_ai, NULL, read_ai,  NULL};
@@ -174,7 +176,7 @@ epicsExportAddress(dset, devWaveformA32Zed);
 
 /**************************************************************************
  **************************************************************************/
-static long devA32ZedReport()
+static long devA32ZedReport(int level)
 {
 int             i;
 int		cardNum = 0;
@@ -282,11 +284,9 @@ int devA32ZedConfig(int card, char *componentName, int map, int nregs)
  * BI record interrupt routine
  *
  **************************************************************************/
-static long get_bi_int_info(cmd, pbi, ppvt)
-int                     cmd;
-struct biRecord         *pbi;
-IOSCANPVT               *ppvt;
+static long get_bi_int_info(int cmd, struct dbCommon *precord, IOSCANPVT *ppvt)
 {
+    struct biRecord *pbi = (struct biRecord *)precord;
 
    struct vmeio           *pvmeio = (struct vmeio *)(&pbi->inp.value);
 
@@ -304,9 +304,9 @@ IOSCANPVT               *ppvt;
  * BO Initialization (Called one time for each BO MSLT card record)
  *
  **************************************************************************/
-static long init_bo(pbo)
-struct boRecord *pbo;
+static long init_bo(struct dbCommon *precord)
 {
+    struct boRecord *pbo = (struct boRecord *)precord;
     long                status = 0;
     int                 card, args, bit;
     //int			link, address, parm;
@@ -387,9 +387,9 @@ struct boRecord *pbo;
  * BI Initialization (Called one time for each BI record)
  *
  **************************************************************************/
-static long init_bi(pbi)
-struct biRecord *pbi;
+static long init_bi(struct dbCommon *precord)
 {
+    struct biRecord *pbi = (struct biRecord *)precord;
     long                status = 0;
     int                 card, args, bit;
     unsigned long       rawVal = 0;
@@ -464,9 +464,9 @@ struct biRecord *pbi;
  * MBBO Initialization (Called one time for each MBBO record)
  *
  **************************************************************************/
-static long init_mbbo(pmbbo)
-struct mbboRecord   *pmbbo;
+static long init_mbbo(struct dbCommon *precord)
 {
+    struct mbboRecord *pmbbo = (struct mbboRecord *)precord;
     long                status = 0;
     int                 card, args, bit;
     unsigned long       rawVal = 0;
@@ -543,9 +543,9 @@ struct mbboRecord   *pmbbo;
  * MBBI Initialization (Called one time for each MBBO record)
  *
  **************************************************************************/
-static long init_mbbi(pmbbi)
-struct mbbiRecord   *pmbbi;
+static long init_mbbi(struct dbCommon *precord)
 {
+    struct mbbiRecord *pmbbi = (struct mbbiRecord *)precord;
     long                status = 0;
     int                 card, args, bit;
     unsigned long       rawVal = 0;
@@ -622,9 +622,9 @@ struct mbbiRecord   *pmbbi;
  * AI Initialization (Called one time for each AI record)
  *
  **************************************************************************/
-static long init_ai(pai)
-struct aiRecord   *pai;
+static long init_ai(struct dbCommon *precord)
 {
+    struct aiRecord *pai = (struct aiRecord *)precord;
     long                status = 0;
     int                 card, args, bit, numBits, twotype;
     a32ZedDpvt         *pPvt;
@@ -701,9 +701,9 @@ struct aiRecord   *pai;
  * AO Initialization (Called one time for each AO record)
  *
  **************************************************************************/
-static long init_ao(pao)
-struct aoRecord   *pao;
+static long init_ao(struct dbCommon *precord)
 {
+    struct aoRecord *pao = (struct aoRecord *)precord;
     long                status = 0;
     unsigned long       rawVal = 0;
     int                 card, args, bit, numBits, twotype;
@@ -793,9 +793,9 @@ struct aoRecord   *pao;
  * LI Initialization (Called one time for each LI record)
  *
  **************************************************************************/
-static long init_li(pli)
-struct longinRecord   *pli;
+static long init_li(struct dbCommon *precord)
 {
+    struct longinRecord *pli = (struct longinRecord *)precord;
     long                status = 0;
     int                 card, args, bit, numBits;
     a32ZedDpvt         *pPvt;
@@ -862,9 +862,9 @@ struct longinRecord   *pli;
  * Long Out Initialization (Called one time for each LO record)
  *
  **************************************************************************/
-static long init_lo(plo)
-struct longoutRecord   *plo;
+static long init_lo(struct dbCommon *precord)
 {
+    struct longoutRecord *plo = (struct longoutRecord *)precord;
     long                status = 0;
     int                 card, args, bit, numBits;
     a32ZedDpvt         *pPvt;
@@ -929,9 +929,9 @@ struct longoutRecord   *plo;
 
 /**************************************************************************/
 //static long initWfRecord( struct waveformRecord* pRec )
-static long initWfRecord( pwf )
-struct waveformRecord   *pwf;
+static long initWfRecord(struct dbCommon *precord)
 {
+    struct waveformRecord *pwf = (struct waveformRecord *)precord;
     long                status = 0;
     int                 card, args;
     int			pixel;
@@ -1012,9 +1012,9 @@ struct waveformRecord   *pwf;
  * Perform a write operation from a BO record
  *
  **************************************************************************/
-static long write_bo(pbo)
-struct boRecord *pbo;
+static long write_bo(struct dbCommon *precord)
 {
+    struct boRecord *pbo = (struct boRecord *)precord;
 
   unsigned long 	rawVal = 0;
   a32ZedDpvt           *pPvt = (a32ZedDpvt *)pbo->dpvt;
@@ -1040,9 +1040,9 @@ struct boRecord *pbo;
  * Perform a read operation from a BI record
  *
  **************************************************************************/
-static long read_bi(pbi)
-struct biRecord *pbi;
+static long read_bi(struct dbCommon *precord)
 {
+    struct biRecord *pbi = (struct biRecord *)precord;
 
   unsigned long       rawVal = 0;
   a32ZedDpvt           *pPvt = (a32ZedDpvt *)pbi->dpvt;
@@ -1064,9 +1064,9 @@ struct biRecord *pbi;
  * Perform a read operation from a MBBI record
  *
  **************************************************************************/
-static long read_mbbi(pmbbi)
-struct mbbiRecord *pmbbi;
+static long read_mbbi(struct dbCommon *precord)
 {
+    struct mbbiRecord *pmbbi = (struct mbbiRecord *)precord;
 
   unsigned long       rawVal = 0;
   a32ZedDpvt           *pPvt = (a32ZedDpvt *)pmbbi->dpvt;
@@ -1090,9 +1090,9 @@ struct mbbiRecord *pmbbi;
  * Perform a write operation from a MBBO record
  *
  **************************************************************************/
-static long write_mbbo(pmbbo)
-struct mbboRecord *pmbbo;
+static long write_mbbo(struct dbCommon *precord)
 {
+    struct mbboRecord *pmbbo = (struct mbboRecord *)precord;
 
   unsigned long         rawVal = 0;
   a32ZedDpvt           *pPvt = (a32ZedDpvt *)pmbbo->dpvt;
@@ -1119,9 +1119,9 @@ struct mbboRecord *pmbbo;
  * Perform a read operation from a AI record
  *
  **************************************************************************/
-static long read_ai(pai)
-struct aiRecord *pai;
+static long read_ai(struct dbCommon *precord)
 {
+    struct aiRecord *pai = (struct aiRecord *)precord;
   unsigned long         rawVal = 0;
   a32ZedDpvt           *pPvt = (a32ZedDpvt *)pai->dpvt;
 
@@ -1150,9 +1150,9 @@ struct aiRecord *pai;
  * Perform a write operation from a AO record
  *
  **************************************************************************/
-static long write_ao(pao)
-struct aoRecord *pao;
+static long write_ao(struct dbCommon *precord)
 {
+    struct aoRecord *pao = (struct aoRecord *)precord;
 
   unsigned long      rawVal = 0;
   a32ZedDpvt           *pPvt = (a32ZedDpvt *)pao->dpvt;
@@ -1186,9 +1186,9 @@ struct aoRecord *pao;
  * Perform a read operation from a LI record
  *
  **************************************************************************/
-static long read_li(pli)
-struct longinRecord *pli;
+static long read_li(struct dbCommon *precord)
 {
+    struct longinRecord *pli = (struct longinRecord *)precord;
 
   unsigned long         rawVal = 0;
   a32ZedDpvt           *pPvt = (a32ZedDpvt *)pli->dpvt;
@@ -1211,9 +1211,9 @@ struct longinRecord *pli;
  * Perform a write operation from a LO record
  *
  **************************************************************************/
-static long write_lo(plo)
-struct longoutRecord *plo;
+static long write_lo(struct dbCommon *precord)
 {
+    struct longoutRecord *plo = (struct longoutRecord *)precord;
 
   a32ZedDpvt           *pPvt = (a32ZedDpvt *)plo->dpvt;
 
@@ -1233,11 +1233,7 @@ struct longoutRecord *plo;
  * Raw read a bitfield from the card
  *
  **************************************************************************/
-static long read_card(card, reg, mask, value)
-short           card;  
-unsigned short  reg;
-unsigned long   mask;   /* created in init_bo() */
-unsigned long  *value; /* the value to return from the card */
+static long read_card(short card, unsigned short reg, unsigned long mask, unsigned long *value)
 {
   if (checkCard(card) == ERROR)
     return(ERROR);
@@ -1257,11 +1253,7 @@ unsigned long  *value; /* the value to return from the card */
  * Write a bitfield to the card retaining the states of the other bits
  *
  **************************************************************************/
-static long write_card(card, reg, mask, value)
-short           card;
-unsigned short  reg;
-unsigned long   mask;
-unsigned long   value;
+static long write_card(short card, unsigned short reg, unsigned long mask, unsigned long value)
 {
   if (checkCard(card) == ERROR)
     return(ERROR);
@@ -1279,9 +1271,9 @@ unsigned long   value;
 }
 
 /*************************************************************************/
-static long readWf( pwf )
-struct waveformRecord   *pwf;
+static long readWf(struct dbCommon *precord)
 {
+    struct waveformRecord *pwf = (struct waveformRecord *)precord;
 	int signal;
 	int ii;
 	unsigned long * wf_buf;
@@ -1311,8 +1303,7 @@ struct waveformRecord   *pwf;
  * Make sure card number is valid
  *
  **************************************************************************/
-static long checkCard(card)
-short   card;
+static long checkCard(short card)
 {
   if ((card >= MAX_NUM_CARDS) || (cards[card].base == NULL))
     return(ERROR);
@@ -1342,7 +1333,7 @@ static void configZedCallFunc(const iocshArgBuf *args)
 }
 static void reportZedCallFunc(const iocshArgBuf *args)
 {
-    devA32ZedReport();
+    devA32ZedReport(0);
 }
 
 /* Registration routine, runs at startup */

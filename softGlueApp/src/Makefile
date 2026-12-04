@@ -3,6 +3,10 @@ include $(TOP)/configure/CONFIG
 #----------------------------------------
 #  ADD MACRO DEFINITIONS AFTER THIS LINE
 #=============================
+
+# For base-7
+USR_CPPFLAGS += -DUSE_TYPED_DSET
+
 DBD += softGlueZynqSupport.dbd
 
 INC += drvZynq.h

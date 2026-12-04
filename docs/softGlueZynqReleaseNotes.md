@@ -34,6 +34,10 @@ Release R3-1
 
 - Added `clockConfig_configMenu.db` to reapply clock settings in the required order after configMenu restores a circuit, preventing saved desired frequencies from producing incorrect hardware frequencies.
 
+### Build
+
+- Fixed C23 build issues by using typed device support entry tables. `devSGscaler16` now requires a scaler module with a typed `SCALERDSET`.
+
 ### Utilities and displays
 
 - Added `softglue_connections.py` for reporting live drivers, loads, inversions, constants, pulse values ending in `!`, and wiring warnings from a running IOC.

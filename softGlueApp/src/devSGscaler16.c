@@ -86,8 +86,8 @@ STATIC long scaler_init(int after);
 STATIC long scaler_init_record(struct scalerRecord *psr, CALLBACK *pcallback);
 #define scaler_get_ioint_info NULL
 STATIC long scaler_reset(scalerRecord *psr);
-STATIC long scaler_read(scalerRecord *psr, long *val);
-STATIC long scaler_write_preset(scalerRecord *psr, int signal, long val);
+STATIC long scaler_read(scalerRecord *psr, epicsUInt32 *val);
+STATIC long scaler_write_preset(scalerRecord *psr, int signal, unsigned long val);
 STATIC long scaler_arm(scalerRecord *psr, int val);
 STATIC long scaler_done(scalerRecord *psr);
 
@@ -151,8 +151,9 @@ STATIC int scaler_shutdown()
 /**************************************************
 * scalerISR()
 ***************************************************/
-STATIC void scalerISR()
+STATIC void scalerISR(softGlueIntRoutineData *IRData)
 {
+	(void)IRData;
 	Debug(5, "%s", "scalerISR: entry\n");
 	int card = 0;
 	
@@ -314,7 +315,7 @@ STATIC long scaler_reset(scalerRecord *psr)
 * scaler_read()
 * return pointer to array of scaler values (on the card)
 ****************************************************/
-STATIC long scaler_read(scalerRecord *psr, long *val)
+STATIC long scaler_read(scalerRecord *psr, epicsUInt32 *val)
 {
 	int i;
 	devSGscaler16Pvt *dpvt = psr->dpvt;
@@ -335,7 +336,7 @@ STATIC long scaler_read(scalerRecord *psr, long *val)
 		} else {
 			val[i] = *fifoAddr;
 		}
-		Debug(11,"scaler_read: ...scaler=%ld\n", val[i]);
+		Debug(11,"scaler_read: ...scaler=%u\n", val[i]);
 	}
 	if ((*scalerCntg&0x10) == 0) {
 		Debug(8,"scaler_read: scaler is done.  (*scalerCntg==0x%x)\n", *scalerCntg);
@@ -351,12 +352,12 @@ STATIC long scaler_read(scalerRecord *psr, long *val)
 /***************************************************
 * scaler_write_preset()
 ****************************************************/
-STATIC long scaler_write_preset(scalerRecord *psr, int signal, long val)
+STATIC long scaler_write_preset(scalerRecord *psr, int signal, unsigned long val)
 {
 	devSGscaler16Pvt *dpvt = psr->dpvt;
 	int card = dpvt->card;
 	if (signal==0) {
-		Debug(8,"scaler_write_preset: ch 0.  (preset==%ld)\n", val);
+		Debug(8,"scaler_write_preset: ch 0.  (preset==%lu)\n", val);
 		*scalerPreset = val;
 		scaler_state[card]->preset[signal] = val;
 	}
