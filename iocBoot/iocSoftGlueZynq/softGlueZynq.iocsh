@@ -63,17 +63,17 @@ dbLoadRecords("$(AUTOSAVE)/asApp/Db/configMenu.db","P=$(PREFIX),CONFIG=$(CONFIG)
 # Note that the request file MUST be named $(CONFIG)Menu.req.  If the macro
 # CONFIGMENU is defined with any value, backup (".savB") and sequence files
 # (".savN") will not be written.  We don't want these for configMenu.
-doAfterIocInit("create_manual_set('$(CONFIG)Menu.req','P=$(PREFIX),CONFIG=$(CONFIG),H=$(INSTANCE),CONFIGMENU=1')")
+afterIocRunning("create_manual_set('$(CONFIG)Menu.req','P=$(PREFIX),CONFIG=$(CONFIG),H=$(INSTANCE),CONFIGMENU=1')")
 
 # Register included example of a custom softGlue interrupt-service routine.
 # This is for interrupts that occur too closely spaced in time for softGlue's
 # normal interrupt service (an output link to an EPICS record) to handle.
-#doAfterIocInit("sampleCustomInterruptPrepare(0x10000, 0x0)")
+#afterIocRunning("sampleCustomInterruptPrepare(0x10000, 0x0)")
 
 # attach pixelTriggerDma histogrammer to FO_15 interrupt.
 # pixelTriggerDmaPrepare(char *componentName, epicsUInt32 risingMask, int notused)
 #var pixelTriggerDmaDebug,1
-doAfterIocInit("pixelTriggerDmaPrepare(softGlueReg32_, 0x40000000, 0)")
+afterIocRunning("pixelTriggerDmaPrepare(softGlueReg32_, 0x40000000, 0)")
 dbLoadRecords("$(SOFTGLUEZYNQ)/db/pixelTriggerDma.db","P=$(PREFIX),Q=1,N=40000")
 # for list-mode testing
 #dbLoadRecords("$(SOFTGLUEZYNQ)/db/pixelTriggerDma.db","P=$(PREFIX),Q=1,N=1000000")
@@ -90,7 +90,7 @@ dbLoadRecords("$(SOFTGLUEZYNQ)/db/SGscaler.db","P=$(PREFIX),Q=SGscaler")
 # readSoftGlueCounter_ISR
 # var readSoftGlueCounter_ISRDebug, 1
 #dbLoadRecords("$(SOFTGLUEZYNQ)/db/readSoftGlueCounter_ISR.db","P=$(PREFIX),Q=SG_RdCntr:,N=100000")
-#doAfterIocInit("readSoftGlueCounter_ISRPrepare(0x40000000)")
+#afterIocRunning("readSoftGlueCounter_ISRPrepare(0x40000000)")
 
 # begin debug  ----------------------------------------------------------------
 dbLoadRecords("$(ASYN)/db/asynRecord.db","P=$(PREFIX),R=asynSoftGlue,PORT=$(SPORT),ADDR=0,OMAX=0,IMAX=0")
